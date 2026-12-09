@@ -12,18 +12,23 @@ can do—and the choices they can make about their own work.
 
 ## Savior
 
-[Savior](https://github.com/yourmoodai/savior) is our Claude Code mod for choosing
-the wording you submit. It replaces detected offensive phrases locally while
-preserving the surrounding text. You choose the replacement and can inspect
-exactly what changed.
+[Savior](https://savior.yourmood.ai) is our local emotional-privacy filter for AI
+prompts. You can send a bug report or instruction without owing an AI service how
+you sound on a bad day. Its first-release design masks detected profane words
+with `@#$%!` and neutralizes incidental emotional commentary while preserving
+facts, urgency, criticism, and task instructions.
 
 Inference runs offline after setup. Savior sends no prompts to a remote
-detector, and full-text recording is off by default.
+detector, processing failures block supported submissions, and full-text history
+is off by default.
 
-**Savior is under development, with no published release yet.** Its current
-scope is supported Claude Code prompt submissions. It does not guarantee
-provider acceptance or protection from account restrictions.
+**Savior is in development, with no published release yet.** Today you can build
+the Rust CLI, try span replacement in Claude Code, and run an explicit local
+proxy from source; individual-word masking, contextual rewrites, and public
+installers are still in progress. Savior does not hide your account or identity,
+or guarantee provider acceptance.
 
-[Explore Savior](https://github.com/yourmoodai/savior#readme) ·
+[Visit savior.yourmood.ai](https://savior.yourmood.ai) ·
+[Source on GitHub](https://github.com/yourmoodai/savior) ·
 [Build and contribute](https://github.com/yourmoodai/savior/blob/main/CONTRIBUTING.md) ·
 [Ask a question or report an issue](https://github.com/yourmoodai/savior/issues)
