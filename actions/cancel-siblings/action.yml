@@ -1,0 +1,22 @@
+name: Cancel sibling CI runs
+description: Cancel eligible same-revision checks after a confirmed workflow failure.
+inputs:
+  workflows:
+    description: JSON mapping of allowed workflow paths to display names
+    required: true
+  branches:
+    description: JSON list of push and manual testing branches
+    required: true
+  dispatch-prefix:
+    description: Optional additional prefix for manual testing branches
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CI_WORKFLOWS: ${{ inputs.workflows }}
+        CI_BRANCHES: ${{ inputs.branches }}
+        CI_DISPATCH_PREFIX: ${{ inputs.dispatch-prefix }}
+      run: python3 -I "$GITHUB_ACTION_PATH/cancel.py"
