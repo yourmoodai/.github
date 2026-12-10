@@ -16,6 +16,7 @@ on:
         default: ubuntu-24.04
 permissions:
   contents: read
+  actions: read
 jobs:
   check:
     runs-on: ${{ inputs.runner == 'windows-2022' && 'windows-2022' || inputs.runner == 'macos-15' && 'macos-15' || inputs.runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -32,7 +33,7 @@ jobs:
               raise SystemExit('unknown release suite')
           if os.environ['RUNNER'] not in ('ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2022', 'macos-15'):
               raise SystemExit('unsupported hosted runner')
-      - uses: yourmoodai/.github/actions/checkout@5f4b8d74195e0bec21b8c2bff6fb825e4d09159c
+      - uses: yourmoodai/.github/actions/checkout@518472b3801f5f3f7dca544e3df6330fb3a50510
         with:
           revision: ${{ inputs.revision }}
           fetch-depth: '0'
@@ -40,4 +41,5 @@ jobs:
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
+          GH_TOKEN: ${{ inputs.suite == 'gate' && github.event_name == 'push' && github.ref_type == 'tag' && inputs.revision == github.sha && github.token || '' }}
         run: python3 bin/ci.py release "$SUITE"
