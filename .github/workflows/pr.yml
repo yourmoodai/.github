@@ -1,0 +1,74 @@
+name: Organization pr checks
+on:
+  workflow_call:
+    inputs:
+      revision:
+        description: Exact commit to check out
+        type: string
+        required: true
+      suite:
+        description: Consumer check to run
+        type: string
+        default: preflight
+      runner:
+        description: GitHub-hosted operating system
+        type: string
+        default: ubuntu-24.04
+      pr-number:
+        type: string
+        default: ''
+      head:
+        type: string
+        default: ''
+      base:
+        type: string
+        default: ''
+      policy-base:
+        type: string
+        default: ''
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check:
+    runs-on: ${{ inputs.runner == 'windows-2022' && 'windows-2022' || inputs.runner == 'macos-15' && 'macos-15' || inputs.runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 35
+    steps:
+      - name: Validate requested check
+        shell: python
+        env:
+          SUITE: ${{ inputs.suite }}
+          RUNNER: ${{ inputs.runner }}
+        run: |
+          import os
+          if os.environ['SUITE'] not in ('preflight', 'commits', 'unit', 'native', 'network', 'workspace'):
+              raise SystemExit('unknown pr suite')
+          if os.environ['RUNNER'] not in ('ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2022', 'macos-15'):
+              raise SystemExit('unsupported hosted runner')
+      - uses: yourmoodai/.github/actions/checkout@518472b3801f5f3f7dca544e3df6330fb3a50510
+        with:
+          revision: ${{ inputs.revision }}
+          fetch-depth: '0'
+      - name: Resolve commit range
+        if: inputs.suite == 'commits'
+        id: context
+        uses: yourmoodai/.github/actions/pr-context@518472b3801f5f3f7dca544e3df6330fb3a50510
+        env:
+          VALIDATION_PR: ${{ inputs.pr-number }}
+          VALIDATION_HEAD: ${{ inputs.head }}
+          VALIDATION_BASE: ${{ inputs.base }}
+          VALIDATION_TEST: ${{ inputs.pr-number && inputs.revision || '' }}
+      - name: Validate commits and title
+        if: inputs.suite == 'commits'
+        uses: yourmoodai/.github/actions/check-commits@518472b3801f5f3f7dca544e3df6330fb3a50510
+        with:
+          base: ${{ steps.context.outputs.base }}
+          head: ${{ steps.context.outputs.head }}
+          title: ${{ steps.context.outputs.title }}
+          policy-base: ${{ inputs.policy-base }}
+      - name: Run consumer check
+        if: inputs.suite != 'commits'
+        shell: bash
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: python3 bin/ci.py pr "$SUITE"

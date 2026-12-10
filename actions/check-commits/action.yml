@@ -1,0 +1,31 @@
+name: Check commits
+description: Check new commits and the current PR title against organization policy.
+inputs:
+  base:
+    description: Starting commit
+    required: true
+  head:
+    description: Ending commit
+    required: true
+  policy-base:
+    description: First revision governed by the consumer's commit policy
+    default: ''
+  title:
+    description: Pull request title when applicable
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        HEAD: ${{ inputs.head }}
+        POLICY_BASE: ${{ inputs.policy-base }}
+        TITLE: ${{ inputs.title }}
+      run: |
+        if [[ -z "$BASE" || "$BASE" =~ ^0{40}$ ]]; then BASE="$POLICY_BASE"; fi
+        if [[ -n "$POLICY_BASE" ]] && git merge-base --is-ancestor "$BASE" "$POLICY_BASE" && git merge-base --is-ancestor "$POLICY_BASE" "$HEAD"; then
+          BASE="$POLICY_BASE"
+        fi
+        python3 -I "$GITHUB_ACTION_PATH/check.py" --range "$BASE" "$HEAD"
+        if [[ -n "$TITLE" ]]; then printf '%s\n' "$TITLE" | python3 -I "$GITHUB_ACTION_PATH/check.py"; fi

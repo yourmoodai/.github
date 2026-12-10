@@ -1,0 +1,21 @@
+name: Checkout exact revision
+description: Fetch an exact commit into an empty runner workspace using Git.
+inputs:
+  revision:
+    description: Full commit SHA in the caller repository
+    required: true
+  fetch-depth:
+    description: Number of commits to fetch, or zero for complete history
+    default: '1'
+  token:
+    description: Read token for the caller repository
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CHECKOUT_REVISION: ${{ inputs.revision }}
+        CHECKOUT_DEPTH: ${{ inputs.fetch-depth }}
+        CHECKOUT_TOKEN: ${{ inputs.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/checkout.py"
