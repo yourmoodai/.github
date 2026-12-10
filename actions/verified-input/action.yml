@@ -21,8 +21,11 @@ runs:
         artifact-id: ${{ inputs.artifact-id }}
         digest: ${{ inputs.digest }}
         path: ${{ inputs.path }}
+    - id: adapter
+      uses: yourmoodai/.github/actions/consumer-entrypoint@f27a2f43c44690b23d60486d28143b16a86836c6
     - shell: bash
       env:
+        ADAPTER: ${{ steps.adapter.outputs.path }}
         INPUT_NAME: ${{ inputs.input-name }}
         INPUT_PATH: ${{ inputs.path }}
-      run: python3 bin/ci.py cache verify "$INPUT_NAME" "$INPUT_PATH"
+      run: python3 "$ADAPTER" cache verify "$INPUT_NAME" "$INPUT_PATH"

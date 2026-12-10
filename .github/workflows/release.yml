@@ -90,13 +90,16 @@ jobs:
           artifact-id: ${{ inputs.artifact-id }}
           digest: ${{ inputs.artifact-digest }}
           path: ${{ inputs.download-path }}
+      - id: adapter
+        uses: yourmoodai/.github/actions/consumer-entrypoint@f27a2f43c44690b23d60486d28143b16a86836c6
       - name: Run consumer check
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
+          ADAPTER: ${{ steps.adapter.outputs.path }}
           CI_RELEASE_CONFIGURATION: ${{ inputs.configuration }}
           GH_TOKEN: ${{ inputs.suite == 'gate' && github.event_name == 'push' && github.ref_type == 'tag' && inputs.revision == github.sha && github.token || '' }}
-        run: python3 bin/ci.py release "$SUITE"
+        run: python3 "$ADAPTER" release "$SUITE"
       - id: upload
         if: inputs.upload-name != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

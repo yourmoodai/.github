@@ -8,9 +8,9 @@ on:
       slot: {required: true, type: string}
     outputs:
       artifact-id:
-        value: ${{ jobs.lookup.outputs.artifact-id || jobs.fill.outputs.artifact-id }}
+        value: ${{ jobs.fill.outputs.artifact-id }}
       artifact-digest:
-        value: ${{ jobs.lookup.outputs.artifact-digest || jobs.fill.outputs.artifact-digest }}
+        value: ${{ jobs.fill.outputs.artifact-digest }}
 permissions:
   contents: read
 jobs:
@@ -65,31 +65,53 @@ jobs:
         if: steps.restore.outputs.cache-hit == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: input-${{ inputs.slot }}-${{ github.run_attempt }}
+          name: restored-${{ inputs.slot }}-${{ github.run_attempt }}
           path: payload
           compression-level: 0
           retention-days: ${{ startsWith(github.ref, 'refs/tags/') && 30 || 7 }}
           if-no-files-found: error
   fill:
     needs: lookup
-    if: needs.lookup.outputs.hit != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
+      actions: read
     outputs:
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id || needs.lookup.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest || needs.lookup.outputs.artifact-digest }}
     steps:
       - uses: yourmoodai/.github/actions/checkout@a450624ba690c3f51252626661c8438a396bc4e8
         with:
           revision: ${{ inputs.revision }}
-      - name: Download and verify input
+      - id: adapter
+        uses: yourmoodai/.github/actions/consumer-entrypoint@f27a2f43c44690b23d60486d28143b16a86836c6
+      - id: cached
+        if: needs.lookup.outputs.hit == 'true'
+        uses: yourmoodai/.github/actions/download-artifact@3e37fac7a8930a975bbd2e22ad8343f0d4a48f04
+        with:
+          artifact-id: ${{ needs.lookup.outputs.artifact-id }}
+          digest: ${{ needs.lookup.outputs.artifact-digest }}
+          path: restored
+      - id: verify
+        if: steps.cached.outcome == 'success'
+        continue-on-error: true
         shell: bash
         env:
+          ADAPTER: ${{ steps.adapter.outputs.path }}
           INPUT_NAME: ${{ inputs.input-name }}
-        run: python3 bin/ci.py cache fill "$INPUT_NAME" payload
+        run: python3 "$ADAPTER" cache verify "$INPUT_NAME" restored
+      - name: Download and verify input
+        if: steps.verify.outcome != 'success'
+        shell: bash
+        env:
+          ADAPTER: ${{ steps.adapter.outputs.path }}
+          INPUT_NAME: ${{ inputs.input-name }}
+        run: |
+          python3 "$ADAPTER" cache fill "$INPUT_NAME" payload
+          python3 "$ADAPTER" cache verify "$INPUT_NAME" payload
       - id: upload
+        if: steps.verify.outcome != 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: input-${{ inputs.slot }}-${{ github.run_attempt }}
@@ -99,7 +121,7 @@ jobs:
           if-no-files-found: error
   save:
     needs: [lookup, fill]
-    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: needs.lookup.outputs.hit != 'true' && github.ref == 'refs/heads/main' && inputs.revision == github.sha && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
