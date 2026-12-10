@@ -1,0 +1,122 @@
+name: Verified build input
+on:
+  workflow_call:
+    inputs:
+      revision: {required: true, type: string}
+      input-name: {required: true, type: string}
+      key-file: {required: true, type: string}
+      slot: {required: true, type: string}
+    outputs:
+      artifact-id:
+        value: ${{ jobs.lookup.outputs.artifact-id || jobs.fill.outputs.artifact-id }}
+      artifact-digest:
+        value: ${{ jobs.lookup.outputs.artifact-digest || jobs.fill.outputs.artifact-digest }}
+permissions:
+  contents: read
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      key: ${{ steps.key.outputs.value }}
+      hit: ${{ steps.restore.outputs.cache-hit }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - id: key
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision }}
+          MANIFEST: ${{ inputs.key-file }}
+          INPUT_NAME: ${{ inputs.input-name }}
+        run: |
+          import json, os, re, subprocess
+          from urllib.parse import quote
+          sha = os.environ['REVISION']
+          name = os.environ['INPUT_NAME']
+          manifest = os.environ['MANIFEST']
+          if not re.fullmatch('[a-f0-9]{40}', sha) or not re.fullmatch('[a-z0-9-]+', name):
+              raise SystemExit('invalid input identity')
+          if any(part in ('', '.', '..') for part in manifest.split('/')):
+              raise SystemExit('invalid manifest path')
+          endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/{quote(manifest)}?ref={sha}"
+          item = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
+          if item['type'] != 'file' or not re.fullmatch('[a-f0-9]{40}', item['sha']):
+              raise SystemExit('expected tracked manifest')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f"value={name}-{item['sha']}", file=out)
+      - id: restore
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: yourmoodai/artifact-store-action/restore@06ea7c79872beb007e3807649c4512dcb43c330c
+        with:
+          bucket: ${{ vars.ARTIFACT_STORE_BUCKET }}
+          role-to-assume: ${{ vars.ARTIFACT_STORE_ROLE_ARN }}
+          aws-region: ${{ vars.ARTIFACT_STORE_REGION }}
+          scope: custom
+          key-prefix: ${{ github.event.repository.name }}@${{ github.repository_id }}/verified-inputs/v1
+          path: payload
+          key: ${{ steps.key.outputs.value }}
+          skip-on-no-auth: 'false'
+      - id: upload
+        if: steps.restore.outputs.cache-hit == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: input-${{ inputs.slot }}-${{ github.run_attempt }}
+          path: payload
+          retention-days: 1
+          if-no-files-found: error
+  fill:
+    needs: lookup
+    if: needs.lookup.outputs.hit != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: yourmoodai/.github/actions/checkout@a450624ba690c3f51252626661c8438a396bc4e8
+        with:
+          revision: ${{ inputs.revision }}
+      - name: Download and verify input
+        shell: bash
+        env:
+          INPUT_NAME: ${{ inputs.input-name }}
+        run: python3 bin/ci.py cache fill "$INPUT_NAME" payload
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: input-${{ inputs.slot }}-${{ github.run_attempt }}
+          path: payload
+          retention-days: 1
+          if-no-files-found: error
+  save:
+    needs: [lookup, fill]
+    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: yourmoodai/.github/actions/download-artifact@3e37fac7a8930a975bbd2e22ad8343f0d4a48f04
+        with:
+          artifact-id: ${{ needs.fill.outputs.artifact-id }}
+          digest: ${{ needs.fill.outputs.artifact-digest }}
+          path: payload
+      - uses: yourmoodai/artifact-store-action/save@06ea7c79872beb007e3807649c4512dcb43c330c
+        with:
+          bucket: ${{ vars.ARTIFACT_STORE_BUCKET }}
+          role-to-assume: ${{ vars.ARTIFACT_STORE_ROLE_ARN }}
+          aws-region: ${{ vars.ARTIFACT_STORE_REGION }}
+          scope: custom
+          key-prefix: ${{ github.event.repository.name }}@${{ github.repository_id }}/verified-inputs/v1
+          path: payload
+          key: ${{ needs.lookup.outputs.key }}
+          skip-on-no-auth: 'false'

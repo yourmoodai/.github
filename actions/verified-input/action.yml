@@ -1,0 +1,28 @@
+name: Verify a shared build input
+description: Restore the producing workflow's exact artifact and run the consumer's integrity check.
+inputs:
+  artifact-id:
+    description: ID returned by verified-input.yml
+    required: true
+  digest:
+    description: Digest returned by verified-input.yml
+    required: true
+  path:
+    description: Destination in the workspace
+    required: true
+  input-name:
+    description: Consumer input to verify
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: yourmoodai/.github/actions/download-artifact@3e37fac7a8930a975bbd2e22ad8343f0d4a48f04
+      with:
+        artifact-id: ${{ inputs.artifact-id }}
+        digest: ${{ inputs.digest }}
+        path: ${{ inputs.path }}
+    - shell: bash
+      env:
+        INPUT_NAME: ${{ inputs.input-name }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: python3 bin/ci.py cache verify "$INPUT_NAME" "$INPUT_PATH"
