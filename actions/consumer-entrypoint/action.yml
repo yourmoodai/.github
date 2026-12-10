@@ -1,0 +1,19 @@
+name: Locate consumer CI entry point
+description: Use the tested checkout's adapter, falling back to the workflow revision for older checkouts.
+inputs:
+  fallback-revision:
+    description: Exact commit containing a compatible CI adapter
+    default: ${{ github.sha }}
+outputs:
+  path:
+    description: Absolute Python entry point to run from the tested checkout
+    value: ${{ steps.locate.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - id: locate
+      shell: bash
+      env:
+        ADAPTER_REVISION: ${{ inputs.fallback-revision }}
+        CHECKOUT_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/locate.py"
