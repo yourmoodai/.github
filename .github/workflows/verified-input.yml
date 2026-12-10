@@ -51,7 +51,7 @@ jobs:
               print(f"value={name}-{item['sha']}", file=out)
       - id: restore
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        uses: yourmoodai/artifact-store-action/restore@06ea7c79872beb007e3807649c4512dcb43c330c
+        uses: yourmoodai/artifact-store-action/restore@fa8a93a93e363a4421c9532bd5e40441ac6e23d8
         with:
           bucket: ${{ vars.ARTIFACT_STORE_BUCKET }}
           role-to-assume: ${{ vars.ARTIFACT_STORE_ROLE_ARN }}
@@ -112,7 +112,7 @@ jobs:
           artifact-id: ${{ needs.fill.outputs.artifact-id }}
           digest: ${{ needs.fill.outputs.artifact-digest }}
           path: payload
-      - uses: yourmoodai/artifact-store-action/save@06ea7c79872beb007e3807649c4512dcb43c330c
+      - uses: yourmoodai/artifact-store-action/save@fa8a93a93e363a4421c9532bd5e40441ac6e23d8
         with:
           bucket: ${{ vars.ARTIFACT_STORE_BUCKET }}
           role-to-assume: ${{ vars.ARTIFACT_STORE_ROLE_ARN }}
