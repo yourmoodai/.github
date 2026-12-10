@@ -1,0 +1,43 @@
+name: Organization release checks
+on:
+  workflow_call:
+    inputs:
+      revision:
+        description: Exact commit to check out
+        type: string
+        required: true
+      suite:
+        description: Consumer check to run
+        type: string
+        default: gate
+      runner:
+        description: GitHub-hosted operating system
+        type: string
+        default: ubuntu-24.04
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ${{ inputs.runner == 'windows-2022' && 'windows-2022' || inputs.runner == 'macos-15' && 'macos-15' || inputs.runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - name: Validate requested check
+        shell: python
+        env:
+          SUITE: ${{ inputs.suite }}
+          RUNNER: ${{ inputs.runner }}
+        run: |
+          import os
+          if os.environ['SUITE'] not in ('gate', 'core', 'package', 'installed'):
+              raise SystemExit('unknown release suite')
+          if os.environ['RUNNER'] not in ('ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2022', 'macos-15'):
+              raise SystemExit('unsupported hosted runner')
+      - uses: yourmoodai/.github/actions/checkout@5f4b8d74195e0bec21b8c2bff6fb825e4d09159c
+        with:
+          revision: ${{ inputs.revision }}
+          fetch-depth: '0'
+      - name: Run consumer check
+        shell: bash
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: python3 bin/ci.py release "$SUITE"
