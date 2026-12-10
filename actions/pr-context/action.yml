@@ -1,0 +1,23 @@
+name: Validate PR context
+description: Bind an exact checkout to current pull request metadata.
+outputs:
+  head:
+    description: Current PR head
+    value: ${{ steps.context.outputs.head }}
+  base:
+    description: Current PR base
+    value: ${{ steps.context.outputs.base }}
+  title:
+    description: Current PR title
+    value: ${{ steps.context.outputs.title }}
+  pr_number:
+    description: Current PR number
+    value: ${{ steps.context.outputs.pr_number }}
+runs:
+  using: composite
+  steps:
+    - id: context
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/context.py"
