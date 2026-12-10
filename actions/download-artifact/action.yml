@@ -1,0 +1,22 @@
+name: Download verified workflow artifact
+description: Download one immutable artifact from the producing run and verify the archive before extraction.
+inputs:
+  artifact-id:
+    description: ID returned by the producer upload
+    required: true
+  digest:
+    description: SHA-256 returned by the producer upload
+    required: true
+  path:
+    description: New or empty directory in the checkout
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ARTIFACT_ID: ${{ inputs.artifact-id }}
+        ARTIFACT_DIGEST: ${{ inputs.digest }}
+        ARTIFACT_PATH: ${{ inputs.path }}
+      run: python3 -I "$GITHUB_ACTION_PATH/download.py"
