@@ -24,3 +24,26 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       revision: ${{ github.sha }}
+  produce:
+    uses: ./.github/workflows/release.yml
+    with:
+      revision: ${{ github.sha }}
+      suite: core
+      upload-name: release-transfer-test
+      upload-path: receipt.txt
+      retention-days: 1
+  receive:
+    needs: produce
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022, ubuntu-24.04-arm]
+    uses: ./.github/workflows/release.yml
+    with:
+      revision: ${{ github.sha }}
+      runner: ${{ matrix.os }}
+      suite: installed
+      python-version: '3.12.16'
+      artifact-id: ${{ needs.produce.outputs.artifact-id }}
+      artifact-digest: ${{ needs.produce.outputs.artifact-digest }}
+      download-path: received

@@ -1,6 +1,6 @@
 # Organization CI rollout
 
-**Proposal.** Publish shared CI jobs from the existing `yourmoodai/.github` repository. A consumer keeps a short workflow for its events, permissions, required check name, and concurrency group. It calls a reusable workflow at a full commit SHA. Use Python for shared commands. Keep a short shell step inline when extracting it would add another interface. Node is available only in explicitly web-development jobs.
+**Proposal.** Publish shared CI jobs from the existing `yourmoodai/.github` repository. A consumer keeps a short workflow for its events, permissions, required check name, and concurrency group. It calls a reusable workflow at a full commit SHA. Use Python for shared commands. Keep a short shell step inline when extracting it would add another interface. Use Node for web development. GitHub’s pinned upload action is also permitted for workflow artifact transport.
 
 ## What to publish
 
@@ -40,7 +40,7 @@ Bootstrap checkout with runner Git and verify the fetched commit matches the req
 
 ## Acceptance
 
-Run the migrated non-web jobs on Linux, macOS and Windows with Node, npm, npx and Bun unavailable to repository commands. Recursively inspect reusable workflows and action manifests at their exact pins for JavaScript runners and direct Node invocations. Include checkout, cache, setup, review, artifact transport, and cloud authentication. Run a separate web-job check for intentional browser dependencies.
+Run the migrated non-web jobs on Linux, macOS and Windows with Node, npm, npx and Bun unavailable to repository commands. Recursively inspect reusable workflows and action manifests at their exact pins for JavaScript runners and direct Node invocations. Include checkout, cache, setup, review, artifact transport, and cloud authentication. Allowlist the pinned GitHub upload action for transport. The receiving job verifies both its producer’s SHA-256 and its immutable artifact ID before extraction. Run a separate web-job check for intentional browser dependencies.
 
 Publish a consumer-facing release only after both repositories have exercised the same workflow revision. Record the caller run URLs, selected jobs, cancellations, produced artifact digests and rollback result. The first two reusable workflows form the initial API. Add another action only when a second consumer needs the same independently versioned behavior.
 
