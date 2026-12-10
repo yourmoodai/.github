@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import ntpath
 import os
 from pathlib import Path, PureWindowsPath
 import re
@@ -9,6 +10,12 @@ import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile
+
+
+def reserved_name(part: str) -> bool:
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(part)
+    return PureWindowsPath(part).is_reserved()
 
 
 def extract(archive: Path, directory: Path, digest: str) -> None:
@@ -25,7 +32,7 @@ def extract(archive: Path, directory: Path, digest: str) -> None:
             name = item.filename.rstrip("/")
             if ("\\" in name or PureWindowsPath(name).drive or
                     any(part in ("", ".", "..") or ":" in part or part.endswith((" ", "."))
-                        or PureWindowsPath(part).is_reserved() for part in name.split("/"))):
+                        or reserved_name(part) for part in name.split("/"))):
                 raise ValueError("invalid artifact member")
             path = directory / name
             if item.is_dir():
