@@ -1,0 +1,26 @@
+name: Select pull request test suite
+description: Select the narrowest applicable suite from a complete Git diff and a trusted consumer policy.
+inputs:
+  base:
+    description: Base commit of the validated comparison
+    required: true
+  revision:
+    description: Validated merge or head commit
+    required: true
+  policy:
+    description: JSON rules in the trusted checkout
+    required: true
+outputs:
+  suite:
+    description: Suite selected for the complete change
+    value: ${{ steps.impact.outputs.suite }}
+runs:
+  using: composite
+  steps:
+    - id: impact
+      shell: bash
+      env:
+        IMPACT_BASE: ${{ inputs.base }}
+        IMPACT_REVISION: ${{ inputs.revision }}
+        IMPACT_POLICY: ${{ inputs.policy }}
+      run: python3 -I "$GITHUB_ACTION_PATH/impact.py"
