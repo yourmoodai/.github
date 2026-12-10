@@ -29,7 +29,10 @@ def checkout(workspace: Path, origin: str, revision: str, depth: str, token: str
             GIT_CONFIG_VALUE_0=f"AUTHORIZATION: Basic {auth}",
         )
     options = ["--depth", depth] if depth != "0" else []
-    subprocess.run([*git, "fetch", "--no-tags", *options, "origin", revision], env=fetch_env, check=True)
+    refs = [revision]
+    if depth == "0":
+        refs.extend(["+refs/heads/*:refs/remotes/origin/*", "+refs/tags/*:refs/tags/*"])
+    subprocess.run([*git, "fetch", "--no-tags", *options, "origin", *refs], env=fetch_env, check=True)
     fetched = subprocess.check_output([*git, "rev-parse", "FETCH_HEAD^{commit}"], env=env, text=True)
     if fetched.strip() != revision:
         raise ValueError("fetched revision changed")
