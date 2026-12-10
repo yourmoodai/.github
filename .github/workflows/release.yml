@@ -14,32 +14,94 @@ on:
         description: GitHub-hosted operating system
         type: string
         default: ubuntu-24.04
+      python-version:
+        description: Exact CPython for the consumer command, when required
+        type: string
+      artifact-id:
+        description: ID returned by the producer job
+        type: string
+      artifact-digest:
+        description: SHA-256 returned by the producer job
+        type: string
+      download-path:
+        description: Destination relative to the workspace
+        type: string
+      upload-name:
+        description: Name of the output artifact
+        type: string
+      upload-path:
+        description: Files produced by a successful consumer command
+        type: string
+      retention-days:
+        description: Output retention in days
+        type: number
+        default: 7
+      configuration:
+        description: Public consumer settings for the release command
+        type: string
+    outputs:
+      artifact-id:
+        value: ${{ jobs.check.outputs.artifact-id }}
+      artifact-digest:
+        value: ${{ jobs.check.outputs.artifact-digest }}
 permissions:
   contents: read
   actions: read
 jobs:
   check:
     runs-on: ${{ inputs.runner == 'windows-2022' && 'windows-2022' || inputs.runner == 'macos-15' && 'macos-15' || inputs.runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ startsWith(inputs.suite, 'installed') && 100 || 60 }}
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - name: Validate requested check
         shell: python
         env:
           SUITE: ${{ inputs.suite }}
           RUNNER: ${{ inputs.runner }}
+          ID: ${{ inputs.artifact-id }}
+          DIGEST: ${{ inputs.artifact-digest }}
+          DESTINATION: ${{ inputs.download-path }}
+          NAME: ${{ inputs.upload-name }}
+          FILES: ${{ inputs.upload-path }}
         run: |
           import os
-          if os.environ['SUITE'] not in ('gate', 'core', 'package', 'installed'):
+          if os.environ['SUITE'] not in ('gate', 'core', 'package', 'installed', 'installed-native'):
               raise SystemExit('unknown release suite')
           if os.environ['RUNNER'] not in ('ubuntu-24.04', 'ubuntu-24.04-arm', 'windows-2022', 'macos-15'):
               raise SystemExit('unsupported hosted runner')
+          transfer = [bool(os.environ[key]) for key in ('ID', 'DIGEST', 'DESTINATION')]
+          if (any(transfer) or os.environ['SUITE'].startswith('installed')) and not all(transfer):
+              raise SystemExit('artifact id, digest and destination required')
+          if bool(os.environ['NAME']) != bool(os.environ['FILES']):
+              raise SystemExit('artifact name and output files required')
       - uses: yourmoodai/.github/actions/checkout@518472b3801f5f3f7dca544e3df6330fb3a50510
         with:
           revision: ${{ inputs.revision }}
           fetch-depth: '0'
+      - if: inputs.python-version != ''
+        uses: yourmoodai/.github/actions/setup-python@fb4da175c0be7e46c45e10e3f643b0d60768a96e
+        with:
+          python-version: ${{ inputs.python-version }}
+      - if: inputs.artifact-id != ''
+        uses: yourmoodai/.github/actions/download-artifact@3e37fac7a8930a975bbd2e22ad8343f0d4a48f04
+        with:
+          artifact-id: ${{ inputs.artifact-id }}
+          digest: ${{ inputs.artifact-digest }}
+          path: ${{ inputs.download-path }}
       - name: Run consumer check
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
+          CI_RELEASE_CONFIGURATION: ${{ inputs.configuration }}
           GH_TOKEN: ${{ inputs.suite == 'gate' && github.event_name == 'push' && github.ref_type == 'tag' && inputs.revision == github.sha && github.token || '' }}
         run: python3 bin/ci.py release "$SUITE"
+      - id: upload
+        if: inputs.upload-name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ inputs.upload-name }}
+          path: ${{ inputs.upload-path }}
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error

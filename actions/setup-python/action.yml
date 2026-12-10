@@ -1,0 +1,13 @@
+name: Set up Python
+description: Install an exact CPython and an isolated job environment with a checksum-pinned uv binary.
+inputs:
+  python-version:
+    description: Full CPython patch version
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      run: python3 -I "$GITHUB_ACTION_PATH/setup.py"
