@@ -1,0 +1,1 @@
+The commit checker is distributed under the MIT license included in its directory. The PR context resolver and Ubuntu apt source repair originate in Savior and are distributed under the accompanying Savior license.

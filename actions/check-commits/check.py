@@ -54,8 +54,12 @@ def main() -> None:
         validate(args.edit.read_text(encoding="utf-8") if args.edit else sys.stdin.read())
 
 
-if __name__ == "__main__":
+def cli() -> None:
     try:
         main()
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    cli()

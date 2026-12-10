@@ -1,0 +1,16 @@
+[project]
+name = "yourmood-commit"
+version = "0.1.0"
+description = "YourMood conventional commit validator"
+requires-python = ">=3.10"
+license = "MIT"
+
+[project.scripts]
+yourmood-commit = "check:cli"
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["check"]

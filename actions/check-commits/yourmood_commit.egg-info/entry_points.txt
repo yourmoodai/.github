@@ -1,0 +1,2 @@
+[console_scripts]
+yourmood-commit = check:cli
