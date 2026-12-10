@@ -85,7 +85,7 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
       - if: inputs.artifact-id != ''
-        uses: yourmoodai/.github/actions/download-artifact@05f003ac3976890a560a937bb93cb0de10e129ff
+        uses: yourmoodai/.github/actions/download-artifact@3e37fac7a8930a975bbd2e22ad8343f0d4a48f04
         with:
           artifact-id: ${{ inputs.artifact-id }}
           digest: ${{ inputs.artifact-digest }}
