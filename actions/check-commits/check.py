@@ -12,15 +12,20 @@ HEADER = re.compile(
     r"((?:feat|fix|refactor|chore|docs|test|ci)(?:\([a-z0-9_/-]+\))?!?: (.+))"
 )
 FOOTERS = ("co-authored-by", "generated-by", "assisted-by", "reviewed with claude code", "🤖")
+DEPENDENCY_BUMP = re.compile(r"chore(?:\(deps(?:-dev)?\))?: bump \S.*")
+UPSTREAM_REFERENCE = re.compile(r"\bhttps?://[^\s/<>()[\]]+|\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b", re.IGNORECASE)
 
 
 def validate(message: str) -> None:
     header, *body = message.replace("\r\n", "\n").split("\n")
     match = HEADER.fullmatch(header)
-    if len(header) > 50 or not match or any(c.isupper() for c in match[1]) or header.endswith("."):
+    if not match or header.endswith("."):
+        raise ValueError("expected a lowercase conventional commit header without a trailing period")
+    dependency_bump = DEPENDENCY_BUMP.fullmatch(match[1]) is not None
+    if not dependency_bump and (len(header) > 50 or any(c.isupper() for c in match[1])):
         raise ValueError("expected a lowercase conventional commit header within 50 characters")
     for number, line in enumerate(body, 2):
-        if len(line) > 72:
+        if len(line) > 72 and not (dependency_bump and UPSTREAM_REFERENCE.search(line)):
             raise ValueError(f"line {number} exceeds 72 characters")
     if any(footer in message.lower() for footer in FOOTERS):
         raise ValueError("attribution footers and signatures are not permitted")
