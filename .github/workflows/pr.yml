@@ -60,7 +60,7 @@ jobs:
           VALIDATION_TEST: ${{ inputs.pr-number && inputs.revision || '' }}
       - name: Validate commits and title
         if: inputs.suite == 'commits'
-        uses: yourmoodai/.github/actions/check-commits@518472b3801f5f3f7dca544e3df6330fb3a50510
+        uses: yourmoodai/.github/actions/check-commits@2a1c0b793c4256c3b436b344f70f4863d781e399
         with:
           base: ${{ steps.context.outputs.base }}
           head: ${{ steps.context.outputs.head }}
