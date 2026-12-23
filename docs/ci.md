@@ -47,3 +47,18 @@ Publish a consumer-facing release only after both repositories have exercised th
 Reusable workflow entry points live directly under `.github/workflows/` and declare `workflow_call`. Callers reference them at job level. [GitHub reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
 
 The existing organization components expose their current contracts in their repositories. [Code review](https://github.com/yourmoodai/code-review-action) · [Artifact store](https://github.com/yourmoodai/artifact-store-action)
+
+## Isolated preflight
+
+After a macOS 15 preflight on a trusted push to current `main` has waited
+over two minutes, the controller can offer one supplemental run. Review
+the job and commit before choosing **Run once**. The approval lasts up
+to one hour. Hosted checks continue. Use **Dismiss** to leave the job
+hosted or **Ask later** to defer the decision for five minutes.
+
+Use the controller for dispatch. A direct web dispatch has no worker
+reserved and can leave a queued job. The guest checks its platform and
+revision before preflight. Verify its assignment, result, guest teardown
+and registration removal before treating the route as qualified. The
+Ubuntu ARM interface remains outside this Mac rollout. Keep releases,
+signing, deployments and fork work on hosted runners.

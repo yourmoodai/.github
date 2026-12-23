@@ -1,0 +1,49 @@
+name: Isolated validation
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        required: true
+        type: choice
+        options: [macos-15, ubuntu-24.04-arm]
+      revision:
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      image:
+        required: true
+        type: string
+      revision:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_owner == 'yourmoodai' &&
+      github.ref == 'refs/heads/main' &&
+      github.sha == inputs.revision &&
+      github.run_attempt == 1 &&
+      (inputs.image == 'macos-15' || inputs.image == 'ubuntu-24.04-arm')
+    runs-on: ${{ format('isolated-{0}-{1}-{2}', inputs.image, github.run_id, github.run_attempt) }}
+    timeout-minutes: 35
+    steps:
+      - name: Verify architecture and platform
+        shell: bash
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -eu
+          case "$IMAGE:$(uname -s):$(uname -m)" in
+            macos-15:Darwin:arm64) test "$(sw_vers -productVersion | cut -d. -f1)" = 15 ;;
+            ubuntu-24.04-arm:Linux:aarch64) grep -q '^VERSION_ID="24.04"$' /etc/os-release ;;
+            *) exit 1 ;;
+          esac
+      - uses: yourmoodai/.github/actions/checkout@518472b3801f5f3f7dca544e3df6330fb3a50510
+        with:
+          revision: ${{ inputs.revision }}
+      - name: Run trusted preflight
+        run: python3 bin/ci.py pr preflight
