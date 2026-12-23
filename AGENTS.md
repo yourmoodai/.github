@@ -11,9 +11,8 @@ this file to sibling repositories.
 - Inspect the current attempt, job ID, labels, creation time, runner assignment
   and check annotations. Distinguish waiting for dependencies, concurrency,
   approvals and billing from waiting for a runner.
-- Explore a local check once an eligible job has waited **10 minutes** without
-  a runner. Start sooner if GitHub reports capacity or billing blockage, or
-  recent runs of that job on the same label show a ten-minute queue.
+- When a job has waited **more than two minutes** for a runner, offer
+  the maintainer a fallback. Never activate personal capacity automatically.
   An assigned slow build needs profiling. Skip completed and superseded work.
 - Keep the hosted check active. For capacity failures, retry only the affected
   job once when authorized. Avoid repeated retries, duplicate suites and paid
@@ -37,7 +36,24 @@ this file to sibling repositories.
    For Workshop application checks follow `workshop-break-glass` and its
    stricter main-only rules.
 
-## Keep results separate
+## Opt-in personal capacity
+
+Default to direct local evidence. Where a reviewed routing workflow and a
+disposable VM harness are both installed, the maintainer may instead choose
+a real GitHub job. Watch passively with `mac-ci idle` from the trusted checkout.
+A watcher has no registered runner. The Savior adapter requires a current
+local App approval and the trusted base's isolated macOS route.
+
+Obtain interactive approval for that exact revision and job after the delay.
+Explain that dispatching a replacement validation supersedes the active run
+and may repeat other checks. Stop if the original job has started or if the
+base, head, merge or review has changed. Allow one job in a fresh guest for
+at most one hour from consent. Tear down on completion, failure or expiry.
+Require new approval for any further job. Never register the host, share
+home directories or forward signing credentials. Verify the runner assignment
+and result on GitHub. If prerequisites are missing, keep the hosted job.
+
+## Keep direct local results separate
 
 Use direct local commands without registering a personal runner, passing
 credentials to tests, signing releases, publishing artifacts, writing shared
@@ -51,7 +67,7 @@ a required GitHub check, grant approval or authorize a merge.
 
 Assess review availability separately from test capacity. Check for a current
 verdict before spending inference. When hosted review pauses or a queue delay
-is likely to reach ten minutes, explain the blocker and hosted retry, then
+exceeds two minutes, explain the blocker and hosted retry, then
 check the repository's trusted base for a supported local reviewer and the
 controller that accepts its verdict. Verify the operator's role. A delay alone
 never authorizes publishing a review.
