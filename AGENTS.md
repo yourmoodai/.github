@@ -46,3 +46,41 @@ identify the missing environment. Keep logs private. Report the job URL,
 base and tested SHA, platform, tools, command, duration, result and any
 differences from CI. Recheck the hosted result. Local evidence cannot satisfy
 a required GitHub check, grant approval or authorize a merge.
+
+## Local PR review
+
+Assess review availability separately from test capacity. Check for a current
+verdict before spending inference. When hosted review pauses or a queue delay
+is likely to reach ten minutes, explain the blocker and hosted retry, then
+check the repository's trusted base for a supported local reviewer and the
+controller that accepts its verdict. Verify the operator's role. A delay alone
+never authorizes publishing a review.
+
+### Savior
+
+Follow `yourmoodai/savior`'s base `AGENTS.md`. Prefer hosted review. For an
+explicit operator request naming a same-repository PR and provider, the
+local reviewer can run while validation is pending. Confirm the current
+base and head and use a clean checkout of the exact trusted `main` base.
+Never run the reviewer from the candidate branch. Forks stay hosted.
+
+Run `profile-router npm run review:local -- <pr> <agent>` with the requested
+provider. Follow the base instructions for quota checks and authorized
+fallbacks. Limit each inference attempt to ten minutes. On incomplete coverage,
+timeout or stalled evidence, record elapsed time, coverage and blocker.
+Change the evidence plan or use an authorized alternative before retrying.
+Never restart inference on a polling interval.
+
+The reviewer can publish a GitHub App verdict. Inspect findings and address
+them before another review. Verify the App identity, approval for the exact
+base and head, and controller acceptance. Recheck both revisions before
+merge and reuse matching validation. A published approval leaves required
+tests in force.
+
+### Other repositories
+
+Use only a repository's own approved integration and publication rules.
+Where none is configured, offer a read-only local review of the diff and
+report findings privately. Keep the existing approval process. Never copy
+another repository's App credentials, submit a self-approval or synthesize
+a passing status.
