@@ -48,21 +48,17 @@ Reusable workflow entry points live directly under `.github/workflows/` and decl
 
 The existing organization components expose their current contracts in their repositories. [Code review](https://github.com/yourmoodai/code-review-action) · [Artifact store](https://github.com/yourmoodai/artifact-store-action)
 
-## Dedicated fleet qualification
+## Isolated preflight
 
-Use `mac-ci run .github macos-15` or `mac-ci run .github ubuntu-24.04-arm`
-from a trusted organization checkout after the controller reports a healthy
-dedicated host. The controller prepares an isolated guest before dispatch.
-It validates the run, creates one repository-scoped registration and checks
-the runner ID and job conclusion. The job needs no hosted bootstrap.
+After a macOS 15 preflight on a trusted push to current `main` has waited
+over two minutes, the controller can offer one supplemental run. Review
+the job and commit before choosing **Run once**. The approval lasts up
+to one hour. Hosted checks continue. Use **Dismiss** to leave the job
+hosted or **Ask later** to defer the decision for five minutes.
 
-Consumers with the same preflight command can expose a manual `fleet.yml`
-on trusted `main` with the same inputs, calling the shared workflow at an
-approved full revision. Do not inherit secrets. Use native architecture and
-keep normal required checks. A direct web dispatch without a controller will
-wait for an unavailable label. Cancel that run and use the controller instead.
-
-Qualify both platforms with a disposable test image before adopting this
-interface in other repositories. Record queue, boot and test durations and
-confirm removal of the runner and guest. Leave private production builds,
-release signing and external contributions on their existing paths.
+Use the controller for dispatch. A direct web dispatch has no worker
+reserved and can leave a queued job. The guest checks its platform and
+revision before preflight. Verify its assignment, result, guest teardown
+and registration removal before treating the route as qualified. The
+Ubuntu ARM interface remains outside this Mac rollout. Keep releases,
+signing, deployments and fork work on hosted runners.
