@@ -47,3 +47,22 @@ Publish a consumer-facing release only after both repositories have exercised th
 Reusable workflow entry points live directly under `.github/workflows/` and declare `workflow_call`. Callers reference them at job level. [GitHub reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
 
 The existing organization components expose their current contracts in their repositories. [Code review](https://github.com/yourmoodai/code-review-action) · [Artifact store](https://github.com/yourmoodai/artifact-store-action)
+
+## Dedicated fleet qualification
+
+Use `mac-ci run .github macos-15` or `mac-ci run .github ubuntu-24.04-arm`
+from a trusted organization checkout after the controller reports a healthy
+dedicated host. The controller prepares an isolated guest before dispatch.
+It validates the run, creates one repository-scoped registration and checks
+the runner ID and job conclusion. The job needs no hosted bootstrap.
+
+Consumers with the same preflight command can expose a manual `fleet.yml`
+on trusted `main` with the same inputs, calling the shared workflow at an
+approved full revision. Do not inherit secrets. Use native architecture and
+keep normal required checks. A direct web dispatch without a controller will
+wait for an unavailable label. Cancel that run and use the controller instead.
+
+Qualify both platforms with a disposable test image before adopting this
+interface in other repositories. Record queue, boot and test durations and
+confirm removal of the runner and guest. Leave private production builds,
+release signing and external contributions on their existing paths.
